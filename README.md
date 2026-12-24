@@ -4,10 +4,10 @@
 
 **SNI-spoof relay for DPI & SNI-filtering bypass — with a custom CMD UI, Cloudflare filtering and GitHub IP sync**
 
-[![Version](https://img.shields.io/badge/version-1.0.0-00d4ff?style=flat-square)](CHANGELOG.md)
+![Version](https://img.shields.io/badge/version-1.0.0-00d4ff?style=flat-square)
 [![Python](https://img.shields.io/badge/python-3.10%2B-ffd43b?style=flat-square&logo=python&logoColor=black)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d6?style=flat-square&logo=windows&logoColor=white)](#requirements)
-[![Tests](https://img.shields.io/badge/tests-74%20offline%20passing-2ecc71?style=flat-square)](tests/)
+[![GitHub](https://img.shields.io/badge/GitHub-mado3ein%2FSNiBypass-181717?style=flat-square&logo=github)](https://github.com/mado3ein/SNiBypass)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 
 **Author:** [**@iMoh4mm4d**](https://t.me/iMoh4mm4d) &nbsp;·&nbsp; **Telegram Channel:** [**@DevMado3ein**](https://t.me/DevMado3ein)
@@ -46,7 +46,7 @@
 - **AUTO-TEST** — real TLS + HTTP test for all three methods that recommends the best one.
 - **Optimal profile by default** — all 24 settings start at the low-disruption tuned values.
 - **Full CLI** — headless run, update, scan, test and config editing without the menu.
-- **74 offline tests** + GitHub Actions workflow.
+- **Public repo** — source, docs and the shared IP list live at [github.com/mado3ein/SNiBypass](https://github.com/mado3ein/SNiBypass).
 
 ---
 
@@ -64,6 +64,15 @@
 
 ## Quick Start
 
+**Get the source:** [download the ZIP](https://github.com/mado3ein/SNiBypass/archive/refs/heads/main.zip) or clone the repository:
+
+```bat
+git clone https://github.com/mado3ein/SNiBypass.git
+cd SNiBypass
+```
+
+**Then install and run:**
+
 ```bat
 :: 1) Install dependencies (optional; SNiBypass.bat does this automatically)
 install.bat
@@ -72,12 +81,12 @@ install.bat
 SNiBypass.bat
 ```
 
-1. Open **[4] UPDATE IPs FROM GITHUB** and enter your IP-list URL (or add entries manually in `[3] IP POOL`).
+1. Open **[4] UPDATE IPs FROM GITHUB** → **[1] Update now** to pull the latest IP list from `ips.txt` in this repo (it also auto-syncs on start when the list is older than 6 hours).
 2. Run **[6] AUTO-TEST** with your server's real domain to verify that `mask` (or `ghost`) passes on your network.
 3. Press **[1] START NOW**; the relay starts and the live dashboard stays on screen.
 4. In your V2Ray/Xray client, change only `address` to `127.0.0.1` and `port` to `40443`. **Do not touch** `serverName`, `Host`, `UUID`, `path` or any other TLS setting.
 
-> 📌 **Important:** `TARGET_IPS` is empty by default. Add your own server or CDN IPs before starting the relay, or configure `UPDATE_SOURCES` with your own IP list.
+> 📌 **How the shared list works:** By default `UPDATE_SOURCES` points to `https://raw.githubusercontent.com/mado3ein/SNiBypass/main/ips.txt`. Edit **`ips.txt`** on GitHub and commit it — users then get the new IPs through **[4] → Update now**, or automatically on their next start after 6 hours. You can still replace the source with your own list via **[4]** or `UPDATE_SOURCES`. The IPs shipped in `TARGET_IPS` are only fallback examples.
 
 ---
 
@@ -158,7 +167,26 @@ A plain TCP relay with no injection and no Administrator requirement; useful as 
 
 Use **[4] UPDATE IPs FROM GITHUB** or `python run.py update`.
 
-### Configuring a Source
+### Editing the Shared List (`ips.txt`)
+
+The built-in source is already configured in `config.json`:
+
+```json
+"UPDATE_SOURCES": [
+  "https://raw.githubusercontent.com/mado3ein/SNiBypass/main/ips.txt"
+]
+```
+
+To publish new IPs for every user, edit **`ips.txt`** in the repository root and commit it:
+
+1. Open `ips.txt` on GitHub and click the pencil (edit) icon.
+2. Put one IP or `IP:port` per line (comments with `#` are fine).
+3. Click **Commit changes**.
+4. Users press **[4] → [1] Update now**; the fetch adds a cache-buster to `raw.githubusercontent.com`, so the fresh commit is picked up immediately. With `AUTO_UPDATE_ON_START=true`, stale lists refresh automatically on the next app start.
+
+The updater automatically drops invalid, private/reserved, duplicate and Cloudflare IPs, probes what remains, and saves the fastest live ones. If the fetch or probe fails, the existing list stays untouched.
+
+### Using a Custom Source
 
 - In the menu: `[4]` → add/replace source URLs → enter the link to your IP file on GitHub.
 - Or in `config.json`:
@@ -208,8 +236,8 @@ python run.py update --url https://github.com/USER/REPO/blob/main/ips.txt
 | `LISTEN_HOST` | `127.0.0.1` | Local listen address |
 | `LISTEN_PORT` | `40443` | Local port (0 = OS-assigned) |
 | `TARGET_PORT` | `443` | Default target port for IPs without a port |
-| `TARGET_IP` | empty | Optional primary IP; configure your own server IP |
-| `TARGET_IPS` | `[]` | Your own target list as `IP` or `IP:port` |
+| `TARGET_IP` | first IP in list | Primary IP; added to `TARGET_IPS` if missing |
+| `TARGET_IPS` | 4 sample IPs | Target list as `IP` or `IP:port` |
 | `METHOD` | `mask` | `mask` / `ghost` / `off` |
 | `FAKE_SNI` | `soft98.ir` | Primary fake SNI |
 | `FAKE_SNIS` | 8 Iranian domains | Fake SNI pool (rotated between connections) |
@@ -225,7 +253,7 @@ python run.py update --url https://github.com/USER/REPO/blob/main/ips.txt
 | `MAX_CONNECTIONS` | `256` | Maximum concurrent connections |
 | `IDLE_TIMEOUT` | `0` | Reserved (0 = disabled) |
 | `EXCLUDE_CLOUDFLARE` | `true` | Drop Cloudflare ranges during updates |
-| `UPDATE_SOURCES` | `[]` | List of IP source URLs / paths |
+| `UPDATE_SOURCES` | `["https://raw.githubusercontent.com/mado3ein/SNiBypass/main/ips.txt"]` | List of IP source URLs / paths (edit `ips.txt` in this repo to update everyone) |
 | `UPDATE_VERIFY` | `true` | Probe candidates before saving |
 | `UPDATE_MAX` | `12` | Maximum IPs kept after an update |
 | `UPDATE_TIMEOUT` | `10.0` | Per-source fetch timeout (seconds) |
@@ -302,7 +330,7 @@ Examples:
 python run.py start --method ghost
 python run.py config --set METHOD=ghost --set FAKE_SNIS=soft98.ir,aparat.com --set DECOY_RANDOM_OFFSET=false
 python run.py config --set FAKE_SNIS='["soft98.ir","aparat.com"]'
-python run.py auto your-server.example.com --ip YOUR_SERVER_IP
+python run.py auto your-server.example.com --ip 185.207.197.240
 ```
 
 ---
@@ -326,7 +354,7 @@ In **[6] AUTO-TEST**:
 | `WinDivert needs Administrator rights` | Run `SNiBypass.bat` and accept UAC (or use the `off` method temporarily). |
 | `cannot listen on 127.0.0.1:40443` | The port is in use; pick another port in Settings or close the process using it (`netstat -ano \| findstr 40443`). |
 | `pydivert is not installed` | Run `install.bat` or `python -m pip install -r requirements.txt`. |
-| Update says `no UPDATE_SOURCES configured` | Use the add-source option in the update menu and enter your GitHub link. |
+| Update says `no UPDATE_SOURCES configured` | Add the shared list URL (`https://raw.githubusercontent.com/mado3ein/SNiBypass/main/ips.txt`) or your own link via `[4]` → add/replace source URLs. |
 | Update fails but old IPs remain | Intentional: on fetch failure or no live IP, the previous list is kept untouched. Check the error text (e.g. `HTTP 404` means a wrong URL). |
 | Every IP stopped working | `[3] IP POOL` → `S` to re-probe, or `[4]` to update from GitHub. |
 | Client connects but websites don't open | The client's `serverName`/`Host` must be the real server domain, and `TARGET_IPS` must be your server's IPs. Verify with `AUTO-TEST`. |
@@ -335,36 +363,14 @@ In **[6] AUTO-TEST**:
 
 ---
 
-## Tests
-
-```bat
-python -m pip install -r requirements-dev.txt
-python -m unittest discover -s tests -v
-:: or simply on Windows:
-run-tests.bat
-```
-
-**74 offline tests** (no Administrator or internet required; only `test_proxy.py` needs `cryptography` from `requirements-dev.txt` to generate a temporary certificate). The GitHub Actions workflow in `.github/workflows/tests.yml` runs the same tests on `windows-latest` with Python 3.10 to 3.12.
-
-Test coverage:
-
-- `test_tls.py` — parse a real ClientHello (Python `ssl`), rewrite the SNI, generate same-length Iranian SNIs, the synthetic 517-byte ClientHello, and TCP options (NOP+TS).
-- `test_injector.py` — build `ghost` and `mask` packets offline with `pydivert.Packet` (lengths, flags, out-of-window `seq`, custom ports) and verify the exact send order.
-- `test_config_ips.py` — config normalization, text/JSON/JSON-lines/vnext parsing, Cloudflare and private-range filtering, IP pool (rotation, cooldown, sorting, real probe against a local listener).
-- `test_updater.py` — GitHub URL conversion, local HTTP fetch, filtering and dedupe, mock verification, failure modes (previous list kept), and stale auto-update.
-- `test_proxy.py` — real relay in `off` mode over an echo server, failover from a dead IP to a live one, closing the client when all IPs are dead, port-in-use error, and a real TLS + HTTP handshake through the relay.
-- `test_ui.py` — dashboard fitting for console height/width, full frame clearing, adaptive banner in ASCII/Unicode, ASCII logo block alignment, settings pagination, and optimal-profile key coverage.
-- `test_cli.py` — `config --set` parsing with JSON/Python literals/plain strings (`cmd.exe`-quoting compatible), end-to-end saving, and `--config` extraction from any position.
-
----
-
 ## Contributing
 
-- Create a separate branch for your changes and run the tests before opening a Pull Request: `python -m unittest discover -s tests -v`.
-- Keep UI changes working on small consoles like 80×25 without scrolling or clipping (see `term_size()` and `tests/test_ui.py`).
-- To add a new method, follow the `ghost`/`mask` packet builders in `snibypass/injector.py` and write offline packet tests with `pydivert.Packet`.
-- Never commit secrets, tokens or personal IP lists; each user configures their own list via `UPDATE_SOURCES` or menu `[4]`.
-- Bug reports and ideas: open an Issue, or reach out on Telegram [@iMoh4mm4d](https://t.me/iMoh4mm4d) or the channel [@DevMado3ein](https://t.me/DevMado3ein).
+- Bug reports, IP-list updates and feature ideas are welcome via [GitHub Issues](https://github.com/mado3ein/SNiBypass/issues).
+- Pull Requests are welcome; keep changes focused and consistent with the existing code style.
+- Keep UI changes working on small consoles like 80×25 without scrolling or clipping (see `term_size()` in `snibypass/ui.py`).
+- To add a new method, follow the `ghost`/`mask` packet builders in `snibypass/injector.py`.
+- Never commit secrets, tokens or private data; the shared public IP list lives in `ips.txt` and can be overridden per user via `UPDATE_SOURCES` or menu `[4]`.
+- Contact: Telegram [@iMoh4mm4d](https://t.me/iMoh4mm4d) or the channel [@DevMado3ein](https://t.me/DevMado3ein).
 
 ---
 
@@ -374,24 +380,21 @@ Test coverage:
 SNiBypass/
 ├─ SNiBypass.bat          CMD UI launcher with UAC + Python check (automatic)
 ├─ install.bat            Install pydivert
-├─ run-tests.bat          Run tests on Windows
 ├─ run.py                 CLI / menu entry point
-├─ config.json            Default settings (optimal profile)
+├─ config.json            Default settings (optimal profile + shared IP source)
+├─ ips.txt                Shared GitHub IP list (edit & commit to update users)
 ├─ requirements.txt       pydivert>=3.0
-├─ requirements-dev.txt   + cryptography (for tests)
-├─ CHANGELOG.md · README.md · LICENSE (GPL-3.0) · NOTICE
-├─ .github/workflows/     Run tests automatically on GitHub Actions
-├─ snibypass/
-│  ├─ config.py           Config model + CLOUDFLARE_V4 + optimal profile + method metadata
-│  ├─ tls.py              ClientHello parse/rewrite, same-length SNI, 517-byte template, TCP options
-│  ├─ injector.py         WinDivert engine + pure ghost/mask packet builders
-│  ├─ proxy.py            TCP relay, failover, health monitor, stats
-│  ├─ ips.py              List parsing, Cloudflare filter, TargetPool, probe
-│  ├─ updater.py          GitHub/URL fetch, final selection, atomic save
-│  ├─ tester.py           TLS/HTTP test through the relay + auto-test + DoH resolve
-│  ├─ ui.py               Adaptive banner, paginated menus, live dashboard, editors
-│  └─ log.py              Ring/file logger
-└─ tests/                 Unit and end-to-end tests
+├─ README.md · LICENSE (GPL-3.0) · NOTICE
+└─ snibypass/
+   ├─ config.py           Config model + CLOUDFLARE_V4 + optimal profile + method metadata
+   ├─ tls.py              ClientHello parse/rewrite, same-length SNI, 517-byte template, TCP options
+   ├─ injector.py         WinDivert engine + pure ghost/mask packet builders
+   ├─ proxy.py            TCP relay, failover, health monitor, stats
+   ├─ ips.py              List parsing, Cloudflare filter, TargetPool, probe
+   ├─ updater.py          GitHub/URL fetch, final selection, atomic save
+   ├─ tester.py           TLS/HTTP test through the relay + auto-test + DoH resolve
+   ├─ ui.py               Adaptive banner, paginated menus, live dashboard, editors
+   └─ log.py              Ring/file logger
 ```
 
 ---
@@ -403,6 +406,8 @@ SNiBypass/
 **SNiBypass** — SNI spoof relay with a CMD dashboard
 
 Made by [**@iMoh4mm4d**](https://t.me/iMoh4mm4d) &nbsp;·&nbsp; Telegram channel: [**@DevMado3ein**](https://t.me/DevMado3ein)
+
+[github.com/mado3ein/SNiBypass](https://github.com/mado3ein/SNiBypass)
 
 </div>
 
